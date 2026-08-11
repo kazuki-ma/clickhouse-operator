@@ -78,8 +78,9 @@ func templateService(cr *v1.ClickHouseCluster, name string, internal bool) *core
 		Spec: corev1.ServiceSpec{
 			Ports:     ports,
 			ClusterIP: corev1.ClusterIPNone,
-			// Publish not-yet-ready pod addresses so replicas can resolve and reach peers before they report Ready
-			PublishNotReadyAddresses: true,
+			// Internal Services publish not-yet-ready addresses so replicas and the operator can
+			// reach peers before they report Ready; the public Service gates client traffic on readiness.
+			PublishNotReadyAddresses: internal,
 			Selector: map[string]string{
 				controllerutil.LabelAppKey:  cr.SpecificName(),
 				controllerutil.LabelRoleKey: controllerutil.LabelClickHouseValue,
@@ -366,6 +367,9 @@ func templatePodSpec(r *clickhouseReconciler, id v1.ClickHouseReplicaID) (corev1
 		Volumes:         volumes,
 		Containers:      []corev1.Container{container},
 		SecurityContext: controller.DefaultPodSecurityContext(),
+		ReadinessGates: []corev1.PodReadinessGate{{
+			ConditionType: v1.ReplicaInitializedCondition,
+		}},
 	}
 
 	if cr.Spec.PodTemplate.TopologyZoneKey != nil && *cr.Spec.PodTemplate.TopologyZoneKey != "" {

@@ -746,3 +746,36 @@ var _ = Describe("keeper watch mapping", func() {
 		}))
 	})
 })
+
+var _ = Describe("pod watch mapping", func() {
+	It("should enqueue the ClickHouse cluster that owns a labeled Pod", func(ctx context.Context) {
+		testScheme := k8sruntime.NewScheme()
+		Expect(clientgoscheme.AddToScheme(testScheme)).To(Succeed())
+		Expect(v1.AddToScheme(testScheme)).To(Succeed())
+
+		cluster := &v1.ClickHouseCluster{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "example",
+				Namespace: "clickhouse-ns",
+			},
+		}
+		controller := &ClusterController{
+			Client: fake.NewClientBuilder().
+				WithScheme(testScheme).
+				WithObjects(cluster).
+				Build(),
+		}
+
+		requests := controller.clickHouseClustersForPod(ctx, &corev1.Pod{
+			ObjectMeta: metav1.ObjectMeta{
+				Namespace: cluster.Namespace,
+				Labels: map[string]string{
+					controllerutil.LabelAppKey:  cluster.SpecificName(),
+					controllerutil.LabelRoleKey: controllerutil.LabelClickHouseValue,
+				},
+			},
+		})
+
+		Expect(requests).To(ConsistOf(reconcile.Request{NamespacedName: cluster.NamespacedName()}))
+	})
+})

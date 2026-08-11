@@ -120,6 +120,7 @@ linters:
         - Option$
         - github.com\/ClickHouse\/clickhouse-go/v2\.Conn
         - github.com\/ClickHouse\/clickhouse-go\/v2\/lib\/driver\.Rows
+        - github.com\/ClickHouse\/clickhouse-go\/v2\/lib\/driver\.Row$
         - k8s.io
     wsl_v5:
       allow-whole-block: true
